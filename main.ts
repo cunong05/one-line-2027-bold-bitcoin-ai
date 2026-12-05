@@ -3,8 +3,11 @@
 // It is fully deterministic: the same fixed text on every run, no network,
 // no randomness, no clock. The text is validated against the competition gate
 // (1 to 180 characters, not only white space, a single line) before it is
-// written, so a bad entry fails loudly instead of being judged.
-import { mkdirSync, writeFileSync } from "node:fs";
+// written, so a bad entry fails loudly instead of being judged. After
+// writing, the file is read back and checked byte for byte against the
+// entry, so a partial write or a wrong output directory fails here
+// instead of reaching the judge as a corrupted entry.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY =
@@ -26,5 +29,9 @@ function validate(text: string): void {
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
 validate(ENTRY);
-writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, ENTRY, "utf8");
+const written = readFileSync(outPath, "utf8");
+if (written !== ENTRY)
+  throw new Error("entry.txt does not match the entry after writing");
 console.log(`wrote entry.txt (${[...ENTRY].length} characters)`);
